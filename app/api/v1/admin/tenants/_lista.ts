@@ -111,7 +111,10 @@ export async function listarTenants(
       );
     if (status === "onboarding") query = query.eq("status", "active").is("onboarded_at", null);
     else if (status) query = query.eq("status", status);
-    if (q) query = query.or(`display_name.ilike.%${q}%,slug::text.ilike.%${q}%,cnpj.ilike.%${q}%`);
+    // `organizations.slug` é `citext` (supabase/baseline.sql:1760): o ILIKE já é
+    // case-insensitive e o PostgREST aceita a coluna direta. Cast (`slug::text`)
+    // dentro do `.or()` quebra o parser da logic tree (PGRST100) e virava 500.
+    if (q) query = query.or(`display_name.ilike.%${q}%,slug.ilike.%${q}%,cnpj.ilike.%${q}%`);
     return query;
   };
   let paginaRespondida = pagina;
